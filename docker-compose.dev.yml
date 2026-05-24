@@ -1,0 +1,112 @@
+services:
+  php-base-api:
+    build:
+      context: ./docker
+      dockerfile: Dockerfile
+      target: dev-base-api
+      args:
+        USER_ID: ${DOCKER_USER_ID:-1000}
+        GROUP_ID: ${DOCKER_GROUP_ID:-1000}
+    container_name: php-base-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/var/www/html
+      - ./docker/conf/php/php-cli-dev.ini:/etc/php/8.4/cli/conf.d/99-php-override.ini:ro
+      - ./docker/conf/php/php-fpm-dev.ini:/etc/php/8.4/fpm/conf.d/99-php-override.ini:ro
+#      - ./docker/conf/php/xdebug.ini:/etc/php/8.4/mods-available/xdebug.ini:ro
+      - ./docker/conf/supervisor/main-dev.conf:/etc/supervisor/conf.d/supervisord.conf:ro
+      - ./docker/conf/workers/:/etc/supervisor/conf.d/workers/:ro
+      - php-base-api-logs:/var/log/php
+    depends_on:
+      mysql-base-api:
+        condition: service_healthy
+      redis-base-api:
+        condition: service_healthy
+    networks:
+      - php-base-api
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+
+  mysql-base-api:
+    image: mysql:8.4
+    container_name: mysql-base-api
+    restart: unless-stopped
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    environment:
+      TZ: UTC
+      MYSQL_INITDB_SKIP_TZINFO: 1
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${DB_DATABASE:-php-base-api}
+      MYSQL_USER: ${DB_USERNAME:-php-base-api}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-php-base-api}
+      MYSQL_ALLOW_EMPTY_PASSWORD: 1
+    volumes:
+      - mysql-base-api-data:/var/lib/mysql
+      - mysql-base-api-logs:/var/log/mysql
+      - ./docker/conf/mysql:/etc/mysql/conf.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:-root}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - php-base-api
+    mem_limit: 512m
+
+  redis-base-api:
+    image: redis:7-alpine
+    container_name: redis-base-api
+    restart: unless-stopped
+    command: redis-server /etc/redis/redis.conf --requirepass ${REDIS_PASSWORD:-redis-secret}
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-base-api-data:/data
+      - ./docker/conf/redis/redis-dev.conf:/etc/redis/redis.conf:ro
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-redis-secret}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - php-base-api
+    mem_limit: 64m
+
+  mailpit-base-api:
+    image: axllent/mailpit:latest
+    container_name: mailpit-base-api
+    restart: unless-stopped
+    environment:
+      MP_DATA_FILE: /maildir/mailpit.db
+      MP_MAX_MESSAGES: 500
+    volumes:
+      - mailpit-base-api-data:/maildir
+    ports:
+      - "${MAIL_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - php-base-api
+    mem_limit: 64m
+
+volumes:
+  php-base-api-logs:
+  mysql-base-api-data:
+  mysql-base-api-logs:
+  redis-base-api-data:
+  mailpit-base-api-data:
+
+networks:
+  php-base-api:
+    driver: bridge

@@ -1,0 +1,19 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 8
+
+    paths:
+        - app
+        - bootstrap
+        - database
+        - routes
+
+    excludePaths:
+        - bootstrap/cache
+        - storage
+        - vendor
+
+    checkUninitializedProperties: true
+    reportUnmatchedIgnoredErrors: true

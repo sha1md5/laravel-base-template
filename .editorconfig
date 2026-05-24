@@ -1,0 +1,55 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+max_line_length = 120
+
+# PHP — PSR-12
+[*.{php,phpt,phtml}]
+indent_size = 4
+
+# Blade — Laravel convention
+[*.blade.php]
+indent_size = 4
+
+# Markdown — preserve trailing two-space "hard breaks"
+[*.md]
+trim_trailing_whitespace = false
+max_line_length = off
+
+# YAML — spec recommends 2 spaces
+[*.{yml,yaml}]
+indent_size = 2
+
+# Docker Compose files inside this repo are intentionally 4-space
+[{compose,docker-compose,docker-compose.dev,docker-compose.prod}.{yml,yaml}]
+indent_size = 4
+
+# Web / JS-land convention — 2 spaces
+[*.{js,jsx,ts,tsx,vue,mjs,cjs,css,scss,sass,less,html,htm,svg}]
+indent_size = 2
+
+# JSON — most ecosystems use 2 spaces; Laravel's composer.json sticks to 4
+[*.json]
+indent_size = 2
+
+[{composer,composer-extra}.json]
+indent_size = 4
+
+# Shell scripts
+[*.{sh,bash,zsh}]
+indent_size = 4
+
+# Makefiles MUST use real tabs
+[{Makefile,*.mk}]
+indent_style = tab
+
+# Lock files — leave alone (formatter writes them)
+[{composer.lock,package-lock.json,yarn.lock,pnpm-lock.yaml}]
+insert_final_newline = unset
+trim_trailing_whitespace = unset

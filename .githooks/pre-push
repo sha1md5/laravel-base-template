@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+#
+# Blocks `git push` if Pint or the test suite fails.
+
+set -e
+
+COMPOSE='docker compose -f docker-compose.dev.yml'
+SVC=php-base-api
+EXEC="$COMPOSE exec -T -u www-data $SVC"
+
+if ! $COMPOSE ps --status running --services 2>/dev/null | grep -q "^${SVC}$"; then
+    echo "✗ pre-push: $SVC is not running. Start with: $COMPOSE up -d" >&2
+    exit 1
+fi
+
+echo "▶ pint --test"
+if ! $EXEC vendor/bin/pint --test --format agent; then
+    echo "✗ pre-push: pint found issues. Auto-fix with: $EXEC vendor/bin/pint" >&2
+    exit 1
+fi
+
+echo "▶ phpstan analyse"
+if ! $EXEC vendor/bin/phpstan analyse --no-progress; then
+    echo "✗ pre-push: phpstan found issues" >&2
+    exit 1
+fi
+
+echo "▶ php artisan test"
+if ! $EXEC php artisan test --compact; then
+    echo "✗ pre-push: tests failed" >&2
+    exit 1
+fi
+
+echo "✓ pre-push: all checks passed"
